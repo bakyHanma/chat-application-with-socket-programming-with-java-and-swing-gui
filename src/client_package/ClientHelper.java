@@ -1,5 +1,6 @@
 package client_package;
 
+import java.nio.file.Files;
 import java.util.Hashtable;
 import java.util.Map;
 import java.util.Set;
@@ -157,6 +158,29 @@ public class ClientHelper implements Runnable{
                                 Gui.getGlobalChatArea().setText(Gui.getGlobalChatArea().getText() + msg.getReciever() + " - " + "\n    " + msg.getMessage() + "\n\n");
                         }
                     });
+                } else if (message.getmtype() == MessageType.SERVER_FILE_SHARE) {
+                    Message receivedMessage = message; // 👈 Make a local copy
+                    SwingUtilities.invokeLater(() -> {
+                        try {
+                            JFileChooser saveChooser = new JFileChooser();
+                            saveChooser.setSelectedFile(new File(receivedMessage.getFileName())); // 👈 Use the copy
+                            int result = saveChooser.showSaveDialog(Gui.getFrame());
+                            if (result == JFileChooser.APPROVE_OPTION) {
+                                File saveFile = saveChooser.getSelectedFile();
+                                Files.write(saveFile.toPath(), receivedMessage.getFileData()); // 👈 Use copy
+                                JOptionPane.showMessageDialog(Gui.getFrame(), "File saved: " + saveFile.getName());
+                            }
+
+                            // Show in chat
+                            String info = "[" + receivedMessage.getReciever() + " sent file: " + receivedMessage.getFileName() + "]";
+                            if (Gui.getGlobalChatArea() != null) {
+                                Gui.getGlobalChatArea().append("\n" + info + "\n");
+                                Gui.getGlobalChatArea().setCaretPosition(Gui.getGlobalChatArea().getDocument().getLength());
+                            }
+                        } catch (IOException ex) {
+                            JOptionPane.showMessageDialog(Gui.getFrame(), "Failed to save file: " + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+                        }
+                    });
                 } else {
                     System.out.println("Error Occured");
                 }
@@ -280,7 +304,11 @@ public class ClientHelper implements Runnable{
         emojiButton.setToolTipText("Emoji");
         emojiButton.setMargin(new Insets(2, 4, 2, 4));
         emojiButton.addActionListener(e -> {
-            JOptionPane.showMessageDialog(Gui.getFrame(), "Emoji picker (private chat placeholder)");
+            String emoji = EmojiPicker.showEmojiPicker(Gui.getFrame());
+            if (emoji != null) {
+                privateMessage.append(emoji);
+                privateMessage.requestFocusInWindow();
+            }
         });
 
         fileButton = new JButton("📎 File");

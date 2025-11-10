@@ -89,6 +89,25 @@ public class ClientHandler implements Runnable {
                     ObjectOutputStream out_ = server.getClients().get(message.getReciever()).getOut();
                     out_.writeObject(new Message(message.getMessage(), this.name, MessageType.SERVER_PRIVATE_MESSAGE));
                     out_.flush();
+                }else if (message.getmtype() == MessageType.CLIENT_FILE_SHARE) {
+                    // Broadcast file to all (global)
+                    Message finalMessage = message;
+                    server.getClients().forEach((k, v) -> {
+                        try {
+                            // Don't send back to sender
+                            if (!k.equals(name)) {
+                                v.getOut().writeObject(new Message(
+                                        name,
+                                        finalMessage.getFileName(),
+                                        finalMessage.getFileData(),
+                                        MessageType.SERVER_FILE_SHARE
+                                ));
+                                v.getOut().flush();
+                            }
+                        } catch (IOException ioe) {
+                            System.out.println("Error sending file to " + k + ": " + ioe.getMessage());
+                        }
+                    });
                 }
             }
         }catch (SocketException se) {

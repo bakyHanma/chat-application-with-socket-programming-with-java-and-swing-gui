@@ -7,12 +7,16 @@ import javax.swing.*;
 import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.io.File;
 import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.net.InetAddress;
 import java.net.Socket;
 import java.net.UnknownHostException;
+import java.nio.file.Files;
+import java.text.SimpleDateFormat;
+import java.util.Date;
 
 public class client {
     private Socket socket;
@@ -136,8 +140,11 @@ public class client {
         emojiButton.setToolTipText("Emoji");
         emojiButton.setMargin(new Insets(2, 4, 2, 4));
         emojiButton.addActionListener(e -> {
-            // TODO: Open emoji picker
-            JOptionPane.showMessageDialog(frame, "Emoji picker (placeholder)");
+            String emoji = EmojiPicker.showEmojiPicker(frame);
+            if (emoji != null) {
+                messageText.append(emoji); // Insert at cursor or end
+                messageText.requestFocusInWindow(); // Keep focus for typing
+            }
         });
 
 // Media buttons (below input box)
@@ -152,7 +159,38 @@ public class client {
         audioButton.setMargin(smallInsets);
 
 // Placeholder actions
-        fileButton.addActionListener(e -> JOptionPane.showMessageDialog(frame, "Send file (placeholder)"));
+        //fileButton.addActionListener(e -> JOptionPane.showMessageDialog(frame, "Send file (placeholder)"));
+        fileButton.addActionListener(e -> {
+            JFileChooser fileChooser = new JFileChooser();
+            int result = fileChooser.showOpenDialog(frame);
+            if (result == JFileChooser.APPROVE_OPTION) {
+                File file = fileChooser.getSelectedFile();
+                if (file.length() > 50 * 1024 * 1024) {
+                    JOptionPane.showMessageDialog(frame, "File too large! Max 50 MB.", "Error", JOptionPane.ERROR_MESSAGE);
+                    return;
+                }
+                try {
+                    byte[] fileData = Files.readAllBytes(file.toPath());
+                    Message fileMsg = new Message(
+                            client.this.username,
+                            file.getName(),
+                            fileData,
+                            MessageType.CLIENT_FILE_SHARE
+                    );
+                    out.writeObject(fileMsg);
+                    out.flush();
+
+                    // Optional: show in your own chat (like "You sent file: report.pdf")
+                    String timestamp = new SimpleDateFormat("HH:mm").format(new Date());
+                    globalChatArea.append("\n[You sent file: " + file.getName() + "] (" + (file.length()/1024) + " KB)\n");
+                    globalChatArea.setCaretPosition(globalChatArea.getDocument().getLength());
+                } catch (IOException ex) {
+                    JOptionPane.showMessageDialog(frame, "Failed to read file: " + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+                }
+            }
+        });
+
+
         imageButton.addActionListener(e -> JOptionPane.showMessageDialog(frame, "Send image (placeholder)"));
         audioButton.addActionListener(e -> JOptionPane.showMessageDialog(frame, "Send audio (placeholder)"));
 

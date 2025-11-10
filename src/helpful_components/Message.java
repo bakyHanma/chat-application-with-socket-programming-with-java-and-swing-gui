@@ -14,6 +14,13 @@ public class Message implements Serializable {
     private MessageType mtype;
 
     /*
+    for file sharing
+     */
+    private byte[] fileData;     // File content (for small files)
+    private String fileName;     // "report.pdf"
+    private long fileSize;       // in bytes
+
+    /*
     request client list
     */
     public Message(){
@@ -54,6 +61,17 @@ public class Message implements Serializable {
         this.reciever=reciever;
     }
 
+    /*
+    when a user wants to share a file
+     */
+    public Message(String sender, String fileName, byte[] fileData, MessageType type) {
+        this.mtype = type;
+        this.reciever = sender;
+        this.fileName = fileName;
+        this.fileData = fileData;
+        this.fileSize = fileData.length;
+    }
+
     public String getMessage() {return message;}
 
     public String getReciever() {return reciever;}
@@ -62,6 +80,9 @@ public class Message implements Serializable {
 
     public MessageType getmtype() {return mtype;}
 
+    public byte[] getFileData() { return fileData; }
+    public String getFileName() { return fileName; }
+    public long getFileSize() { return fileSize; }
 
 
 }
